@@ -253,9 +253,9 @@
         </div>
 
         <!-- Konten Utama Ujian: Google Form -->
-        <div id="exam-content-area" class="flex-1 relative bg-slate-100 overflow-y-auto">
-            <!-- Iframe Google Form -->
-            <iframe id="google-form-iframe" class="hidden w-full h-full border-0" src="" title="Formulir Ujian"></iframe>
+        <div id="exam-content-area" class="flex-1 min-h-0 relative bg-slate-100 overflow-hidden">
+            <!-- Iframe Google Form: isi seluruh ruang tersisa, termasuk pada browser HP -->
+            <iframe id="google-form-iframe" class="hidden absolute inset-0 block w-full h-full min-h-full border-0" style="width:100%;height:100%;" src="" title="Formulir Ujian" allow="camera; microphone; geolocation" loading="eager"></iframe>
 
         </div>
     </section>
@@ -630,8 +630,12 @@
         examStarted = true;
         lastViolationAt = 0;
 
-        $('google-form-iframe').classList.remove('hidden');
-        $('google-form-iframe').src = formUrl;
+        const examFrame = $('google-form-iframe');
+        examFrame.classList.remove('hidden');
+        examFrame.src = formUrl;
+        // Paksa ukuran iframe mengikuti tinggi ruang ujian yang tersedia.
+        requestAnimationFrame(() => resizeExamFrame());
+        setTimeout(() => resizeExamFrame(), 350);
 
         timerSeconds = Math.max(1, Number(currentExam.duration) || 60) * 60;
         updateTimer();
@@ -685,9 +689,26 @@
           $('locked-out-box').classList.add('hidden');
         }
       }
-      function onVisibilityChange() {
-        if (document.hidden) recordViolation('Halaman ujian menjadi tidak terlihat (tab/aplikasi berpindah).');
+      function resizeExamFrame() {
+        if (!examStarted) return;
+        const area = $('exam-content-area');
+        const frame = $('google-form-iframe');
+        if (!area || !frame || frame.classList.contains('hidden')) return;
+        const height = Math.max(240, area.getBoundingClientRect().height);
+        frame.style.width = '100%';
+        frame.style.height = height + 'px';
       }
+      function onVisibilityChange() {
+        if (document.hidden) {
+          recordViolation('Halaman ujian menjadi tidak terlihat (tab/aplikasi berpindah).');
+        } else if (examStarted) {
+          // Pulihkan ukuran tampilan saat siswa kembali; jangan reload iframe agar jawaban tidak hilang.
+          requestAnimationFrame(() => resizeExamFrame());
+          setTimeout(() => resizeExamFrame(), 250);
+        }
+      }
+      window.addEventListener('resize', () => { if (examStarted) resizeExamFrame(); }, { passive: true });
+      window.addEventListener('orientationchange', () => { if (examStarted) setTimeout(resizeExamFrame, 300); }, { passive: true });
       function dismissViolation() {
         if (isLocked) return;
         $('violation-overlay').classList.add('hidden');
