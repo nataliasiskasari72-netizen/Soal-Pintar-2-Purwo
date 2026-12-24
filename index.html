@@ -327,7 +327,7 @@
           <div class="flex gap-2"><button type="submit" class="flex-1 bg-emerald-500 text-slate-950 font-extrabold rounded-xl p-3">Simpan Jadwal</button><button type="button" onclick="syncGrades()" class="bg-sky-600 rounded-xl p-3 font-bold">Sinkron Nilai</button></div>
           <div class="mt-4 border border-emerald-500/40 bg-emerald-500/5 rounded-2xl p-3 space-y-2">
             <div class="flex items-center gap-2"><span class="text-emerald-300 text-lg">▦</span><p class="text-sm font-extrabold text-emerald-300">Rekap Nilai Excel Siap Cetak</p></div>
-            <p class="text-[11px] text-slate-300">Pilih satu kelas/rombel dan satu mata pelajaran. Sistem hanya mengunduh rekap yang dipilih agar file lebih ringan. Nilai pengiriman pertama setiap peserta yang digunakan.</p>
+            <p class="text-[11px] text-slate-300">Pilih satu kelas/rombel dan satu mata pelajaran. Sistem hanya mengunduh rekap yang dipilih agar file lebih ringan. Nilai terakhir setiap peserta yang digunakan.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <label class="text-xs text-slate-300">Pilih Jenjang Kelas<select id="export-class" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5 text-white"><option value="">Memuat kelas…</option></select></label>
               <label class="text-xs text-slate-300">Pilih Mata Pelajaran<select id="export-subject" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5 text-white"><option value="">Pilih kelas dahulu</option></select></label>
@@ -370,9 +370,9 @@
     <script>
 
       // GANTI URL ini dengan URL Web App Apps Script yang berakhiran /exec.
-      const API_URL = 'https://script.google.com/macros/s/AKfycbxlwtkMdxDlzLLALWomQXAvCz1wudyhopDUDNKE34gwRtASOL9k3CvF_9Tz7MHRbVvQ/exec';
+      const API_URL = 'https://script.google.com/macros/s/AKfycbz5b-D-A96HlJpj-99dnDDm__-KeZXFiC_5sPvsNSgFzxbIFtBvMr5RVFtbIWU3wUlE/exec';
       let examsByToken = {}, currentExam = null, studentName = '', loggedStudent = null, studentSession = '', allowedStudentTokens = new Set(), violations = 0, timerSeconds = 0, timerHandle = null, teacherSession = '', gradeFilter = 'ALL';
-      let isLocked = false, examStarted = false, lastViolationAt = 0;
+      let isLocked = false, examStarted = false, prefillBusy = false, lastViolationAt = 0;
       let warningAudioContext = null, warningSirenOscillator = null, warningSirenGain = null, warningSirenStopTimer = null;
       const $ = id => document.getElementById(id);
 
@@ -599,7 +599,7 @@
           $('token-error').classList.remove('hidden');
           return;
         }
-        if (examStarted) return;
+        if (examStarted || prefillBusy) return;
         const scheduleState = String(currentExam.status || '').toUpperCase();
         if (scheduleState === 'BELUM_DIMULAI') {
           $('token-error').textContent = 'Ujian belum dimulai. Ikuti tanggal dan jam jadwal yang ditetapkan guru.';
@@ -611,13 +611,35 @@
           $('token-error').classList.remove('hidden');
           return;
         }
-        const formUrl = toEmbedUrl(currentExam.url || currentExam.editUrl || '');
-        if (!formUrl) {
+        const baseFormUrl = toEmbedUrl(currentExam.url || currentExam.editUrl || '');
+        if (!baseFormUrl) {
           $('token-error').textContent = 'Link responden Google Form belum benar/tersimpan. Guru perlu mengisi link siswa (/viewform), bukan link edit.';
           $('token-error').classList.remove('hidden');
           return;
         }
 
+        // Minta URL prefilled ke server agar NIS berasal dari sesi login yang tervalidasi.
+        prefillBusy = true;
+        $('token-error').textContent = 'Menyiapkan formulir dan mengisi NIS otomatis…';
+        $('token-error').classList.remove('hidden');
+        let formUrl = '';
+        try {
+          const prefill = await jsonp('getPrefilledStudentFormUrl', {
+            studentSession,
+            nis: loggedStudent.nis,
+            token
+          });
+          if (!prefill || !prefill.ok || !prefill.url) throw new Error(prefill?.message || 'NIS otomatis tidak dapat disiapkan.');
+          formUrl = toEmbedUrl(prefill.url);
+          if (!formUrl) throw new Error('Tautan Google Form hasil pengisian NIS tidak valid.');
+        } catch (e) {
+          prefillBusy = false;
+          $('token-error').textContent = (e.message || 'Gagal menyiapkan NIS otomatis.') + ' Pastikan Form memiliki NIS (Jawaban singkat), serta NAMA, KELAS, dan MATA PELAJARAN (Dropdown) dengan pilihan yang cocok.';
+          $('token-error').classList.remove('hidden');
+          return;
+        }
+        prefillBusy = false;
+        $('token-error').classList.add('hidden');
         prepareWarningAudio();
         $('exam-title-display').textContent = currentExam.title || currentExam.subject || 'Ujian';
         $('active-token-badge').textContent = currentExam.subject || 'UJIAN';
