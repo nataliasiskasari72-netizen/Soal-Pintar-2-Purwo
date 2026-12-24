@@ -77,6 +77,11 @@
         .animate-shake {
             animation: shake 0.4s ease-in-out;
         }
+
+        /* Area ujian memakai viewport dinamis agar stabil di browser HP. */
+        #exam-view { height: 100vh; height: 100dvh; max-height: 100dvh; }
+        #exam-content-area { flex: 1 1 0%; min-height: 0; position: relative; }
+        #google-form-iframe { display: block; width: 100%; height: 100%; min-height: 100%; border: 0; background: #f1f5f9; }
     </style>
 </head>
 <body class="bg-tech-grid text-slate-100 min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
@@ -207,7 +212,7 @@
     </main>
 
     <!-- ==================== TAMPILAN 2: RUANG UJIAN TERKUNCI ==================== -->
-    <section id="exam-view" class="hidden fixed inset-0 z-40 bg-navy-950 flex flex-col no-select">
+    <section id="exam-view" class="hidden fixed inset-0 z-40 bg-navy-950 flex flex-col no-select" style="height:100vh;height:100dvh;max-height:100dvh;">
         
         <!-- Top Security Header Bar -->
         <header class="bg-navy-900 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0">
@@ -253,9 +258,9 @@
         </div>
 
         <!-- Konten Utama Ujian: Google Form -->
-        <div id="exam-content-area" class="flex-1 min-h-0 relative bg-slate-100 overflow-hidden">
-            <!-- Iframe Google Form: isi seluruh ruang tersisa, termasuk pada browser HP -->
-            <iframe id="google-form-iframe" class="hidden absolute inset-0 block w-full h-full min-h-full border-0" style="width:100%;height:100%;" src="" title="Formulir Ujian" allow="camera; microphone; geolocation" loading="eager"></iframe>
+        <div id="exam-content-area" class="flex-1 min-h-0 relative bg-slate-100 overflow-hidden" style="flex:1 1 0%;min-height:0;position:relative;">
+            <!-- Iframe Google Form mengisi area tersisa dan dapat di-scroll pada HP -->
+            <iframe id="google-form-iframe" class="hidden absolute inset-0 block w-full h-full min-h-full border-0" style="width:100%;height:100%;min-height:100%;display:block;" src="" title="Formulir Ujian" allow="camera; microphone; geolocation" loading="eager" scrolling="yes"></iframe>
 
         </div>
     </section>
@@ -631,11 +636,23 @@
         lastViolationAt = 0;
 
         const examFrame = $('google-form-iframe');
+        // Pastikan panel ujian sudah terlihat dan memiliki ukuran sebelum Form dimuat.
         examFrame.classList.remove('hidden');
-        examFrame.src = formUrl;
-        // Paksa ukuran iframe mengikuti tinggi ruang ujian yang tersedia.
-        requestAnimationFrame(() => resizeExamFrame());
-        setTimeout(() => resizeExamFrame(), 350);
+        examFrame.style.display = 'block';
+        examFrame.style.width = '100%';
+        examFrame.style.height = '100%';
+        examFrame.style.minHeight = '100%';
+        examFrame.onload = () => {
+          requestAnimationFrame(() => resizeExamFrame());
+          setTimeout(() => resizeExamFrame(), 250);
+        };
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          resizeExamFrame();
+          // Set src setelah layout HP selesai dihitung, bukan bersamaan dengan membuka panel.
+          examFrame.src = formUrl;
+          setTimeout(() => resizeExamFrame(), 500);
+          setTimeout(() => resizeExamFrame(), 1200);
+        }));
 
         timerSeconds = Math.max(1, Number(currentExam.duration) || 60) * 60;
         updateTimer();
@@ -655,7 +672,8 @@
         document.addEventListener('visibilitychange', onVisibilityChange);
         // Sengaja tidak memakai window.blur atau fullscreenchange:
         // fokus ke iframe Google Form / kegagalan fullscreen bukan bukti pelanggaran.
-        try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch (e) {}
+        // Tidak memaksa fullscreen: pada beberapa browser HP hal ini mengubah viewport
+        // dan dapat membuat iframe Google Form tampak putih sampai terjadi redraw.
       }
 
       function updateTimer() {
@@ -712,7 +730,7 @@
       function dismissViolation() {
         if (isLocked) return;
         $('violation-overlay').classList.add('hidden');
-        try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch (e) {}
+        // Tetap di mode browser normal agar ukuran iframe stabil pada perangkat HP.
       }
       async function unlockWithSupervisorPin() {
         const pin = $('supervisor-pin-input').value;
