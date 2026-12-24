@@ -15,6 +15,8 @@
     
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- ExcelJS untuk membuat workbook .xlsx langsung di browser guru -->
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -134,63 +136,23 @@
             </div>
         </div>
 
-        <!-- Kartu Input Token Ujian -->
+        <!-- Kartu Pilihan Mata Pelajaran (token dikelola internal oleh sistem) -->
         <div id="exam-selection-card" class="hidden w-full bg-navy-900/90 backdrop-blur-md border border-slate-700/70 rounded-3xl p-5 sm:p-6 shadow-2xl mb-6">
             <div class="flex items-center justify-between mb-3">
-                <label for="token-input" class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400">
-                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                    <span>Token Ujian</span>
-                </label>
-            </div>
-
-            <!-- Input Token -->
-            <div class="mb-3">
-                <input 
-                    type="text" 
-                    id="token-input" 
-                    value=""
-                    maxlength="12"
-                    placeholder="MASUKKAN TOKEN"
-                    autocomplete="off"
-                    onkeydown="if (event.key === 'Enter') { event.preventDefault(); startExam(); }"
-                    class="w-full bg-navy-950 border-2 border-slate-700 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/15 rounded-2xl py-3.5 px-4 text-center font-mono text-xl sm:text-2xl font-bold tracking-[0.25em] text-white uppercase outline-none transition-all"
-                >
-            </div>
-
-            <!-- Pilihan Cepat Token Tersimpan -->
-            <div class="mb-4">
-                <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
-                    <span>Token Siap Pakai:</span>
-                    <span id="saved-token-count" class="font-mono text-emerald-400">1 token</span>
+                <div>
+                    <h2 class="text-base font-extrabold text-emerald-300">Pilih Mata Pelajaran</h2>
+                    <p class="text-[11px] text-slate-400 mt-1">Pilih ujian yang tersedia untuk kelas Anda.</p>
                 </div>
-                <!-- Filter cepat jenjang kelas 7, 8, 9 -->
-                <div id="grade-filter-bar" class="flex flex-wrap gap-1 mb-2">
-                    <button type="button" data-grade="ALL" onclick="setGradeFilter('ALL')" class="grade-filter-btn px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">Semua</button>
-                    <button type="button" data-grade="Kelas 7" onclick="setGradeFilter('Kelas 7')" class="grade-filter-btn px-2 py-0.5 rounded-md text-[10px] font-semibold bg-navy-950 text-slate-400 border border-slate-700 hover:text-white">Kls 7 (7A/7B)</button>
-                    <button type="button" data-grade="Kelas 8" onclick="setGradeFilter('Kelas 8')" class="grade-filter-btn px-2 py-0.5 rounded-md text-[10px] font-semibold bg-navy-950 text-slate-400 border border-slate-700 hover:text-white">Kls 8 (8A/8B)</button>
-                    <button type="button" data-grade="Kelas 9" onclick="setGradeFilter('Kelas 9')" class="grade-filter-btn px-2 py-0.5 rounded-md text-[10px] font-semibold bg-navy-950 text-slate-400 border border-slate-700 hover:text-white">Kls 9 (9A/9B)</button>
-                </div>
-                <div id="quick-token-chips" class="flex flex-wrap gap-1.5"></div>
+                <span id="saved-token-count" class="text-[11px] font-semibold text-emerald-300">0 ujian</span>
             </div>
-
-            <!-- Identitas siswa diambil otomatis dari Daftar Siswa -->
-            <div class="mb-4 rounded-xl border border-sky-500/30 bg-sky-950/40 p-3 text-sm">
+            <!-- Kode jadwal internal; tidak ditampilkan atau diminta dari siswa -->
+            <input type="hidden" id="token-input" value="" autocomplete="off">
+            <div id="quick-token-chips" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            <div class="mt-4 rounded-xl border border-sky-500/30 bg-sky-950/40 p-3 text-sm">
                 <div id="student-name" class="font-bold text-white">-</div>
                 <div id="student-class-display" class="text-xs text-sky-300 mt-1">Kelas: -</div>
             </div>
-            <button type="button" onclick="logoutStudent()" class="w-full mb-3 text-xs text-slate-400 underline">Keluar / ganti siswa</button>
-
-            <!-- Tombol Mulai Ujian -->
-            <button 
-                type="button"
-                onclick="startExam()"
-                class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-extrabold text-sm sm:text-base py-3.5 px-6 rounded-2xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-                <i data-lucide="play" class="w-4 h-4 fill-slate-950"></i>
-                <span>MULAI UJIAN</span>
-            </button>
-
-            <!-- Pesan Error Token -->
+            <button type="button" onclick="logoutStudent()" class="w-full mt-3 text-xs text-slate-400 underline">Keluar / ganti siswa</button>
             <p id="token-error" class="hidden text-center text-xs text-red-400 font-medium mt-3"></p>
         </div>
 
@@ -210,11 +172,11 @@
                 </div>
                 <div class="bg-navy-800/80 border border-slate-700/60 rounded-xl p-2 flex flex-col items-center justify-center gap-1">
                     <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
-                    <span class="text-[10px] font-semibold text-slate-200 leading-tight">1 Token 1 Device</span>
+                    <span class="text-[10px] font-semibold text-slate-200 leading-tight">Sesi Ujian Terpantau</span>
                 </div>
             </div>
             <p class="text-center text-[11px] text-slate-400 mt-2.5">
-                Token diberikan oleh guru pengawas ujian
+                Siswa cukup login dan memilih mata pelajaran yang tersedia.
             </p>
             <div id="db-sync-badge" class="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
                 <span id="db-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -239,7 +201,7 @@
         <div class="mt-6 flex items-center justify-center gap-4 text-xs text-slate-400">
             <button type="button" onclick="openTeacherModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy-800/80 hover:bg-navy-700 border border-slate-700 text-slate-300 transition-colors">
                 <i data-lucide="settings" class="w-3.5 h-3.5 text-emerald-400"></i>
-                <span>Panel Guru (Buat Token & Link Form)</span>
+                <span>Panel Guru (Jadwal & Link Form)</span>
             </button>
         </div>
     </main>
@@ -358,19 +320,30 @@
     <!-- MODAL PANEL GURU -->
     <div id="teacher-modal" class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
       <div class="bg-navy-900 border border-slate-700 rounded-3xl max-w-xl w-full p-5 my-auto shadow-2xl">
-        <div class="flex items-center justify-between mb-4"><div><h2 class="text-lg font-extrabold">Panel Guru</h2><p class="text-xs text-slate-400">Kelola token; nilai diambil langsung dari respons Google Form</p></div><button onclick="closeTeacherModal()" class="rounded-lg px-3 py-2 bg-navy-800">✕</button></div>
+        <div class="flex items-center justify-between mb-4"><div><h2 class="text-lg font-extrabold">Panel Guru</h2><p class="text-xs text-slate-400">Kelola jadwal ujian; kode token hanya digunakan internal oleh sistem</p></div><button onclick="closeTeacherModal()" class="rounded-lg px-3 py-2 bg-navy-800">✕</button></div>
         <div id="teacher-auth" class="space-y-3"><label class="block text-xs text-slate-300">PIN Panel Guru<input id="teacher-pin" type="password" autocomplete="off" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-3 text-white" placeholder="Masukkan PIN Guru"></label><button onclick="teacherLogin()" class="w-full bg-emerald-500 text-slate-950 font-bold rounded-xl p-3">Masuk Panel</button><p id="teacher-auth-error" class="hidden text-sm text-red-400"></p></div>
         <form id="teacher-form" class="hidden space-y-3 mt-2" onsubmit="saveTokenForm(event)">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="text-xs text-slate-300">Token<input id="cfg-token" required maxlength="12" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5 uppercase" placeholder="TOKEN"></label><label class="text-xs text-slate-300">Jenjang kelas<input id="cfg-grade" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5" value="Kelas 7"></label><label class="text-xs text-slate-300">Rombel target<input id="cfg-rombel" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5" placeholder="7A, 7B"></label><label class="text-xs text-slate-300">Mata pelajaran<input id="cfg-subject" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label><label class="text-xs text-slate-300 sm:col-span-2">Judul ujian<input id="cfg-title" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label><label class="text-xs text-slate-300 sm:col-span-2">Link Edit Google Form<input id="cfg-editurl" required class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5" placeholder="https://docs.google.com/forms/d/.../edit"></label><label class="text-xs text-emerald-300 sm:col-span-2">Link Form siswa akan diambil otomatis oleh sistem dari Form ini. Pastikan akun Apps Script memiliki akses ke Google Form.</label><label class="text-xs text-slate-300 sm:col-span-2">Respons dan nilai dibaca langsung dari Google Form. Tidak perlu link Spreadsheet Respon.</label><label class="text-xs text-slate-300">Durasi (menit)<input id="cfg-duration" type="number" min="1" value="60" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label><label class="text-xs text-slate-300">Tanggal Ujian<input id="cfg-date" type="date" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label><label class="text-xs text-slate-300">Jam Mulai<input id="cfg-start" type="time" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label><label class="text-xs text-slate-300">Jam Selesai<input id="cfg-end" type="time" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label><label class="text-xs text-slate-300">PIN Pengawas<input id="cfg-superpin" type="password" value="1234" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label></div>
-          <div class="flex gap-2"><button type="submit" class="flex-1 bg-emerald-500 text-slate-950 font-extrabold rounded-xl p-3">Simpan Token</button><button type="button" onclick="syncGrades()" class="bg-sky-600 rounded-xl p-3 font-bold">Sinkron Nilai</button></div><div class="mt-4 border-t border-slate-700 pt-4 space-y-2">
-            <p class="text-xs font-bold text-amber-300">Reset Token Siap Pakai per Kelas</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="text-xs text-slate-300">Kode internal jadwal<input id="cfg-token" required maxlength="12" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5 uppercase" placeholder="KODE INTERNAL"><span class="block text-[10px] text-slate-500 mt-1">Tidak perlu diketahui atau dimasukkan oleh siswa.</span></label><label class="text-xs text-slate-300">Jenjang kelas<input id="cfg-grade" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5" value="Kelas 7"></label><label class="text-xs text-slate-300">Rombel target<input id="cfg-rombel" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5" placeholder="7A, 7B"></label><label class="text-xs text-slate-300">Mata pelajaran<input id="cfg-subject" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label><label class="text-xs text-slate-300 sm:col-span-2">Judul ujian<input id="cfg-title" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label><label class="text-xs text-slate-300 sm:col-span-2">Link Edit Google Form<input id="cfg-editurl" required class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5" placeholder="https://docs.google.com/forms/d/.../edit"></label><label class="text-xs text-emerald-300 sm:col-span-2">Link Form siswa akan diambil otomatis oleh sistem dari Form ini. Pastikan akun Apps Script memiliki akses ke Google Form.</label><label class="text-xs text-slate-300 sm:col-span-2">Respons dan nilai dibaca langsung dari Google Form. Tidak perlu link Spreadsheet Respon.</label><label class="text-xs text-slate-300">Durasi (menit)<input id="cfg-duration" type="number" min="1" value="60" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label><label class="text-xs text-slate-300">Tanggal Ujian<input id="cfg-date" type="date" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label><label class="text-xs text-slate-300">Jam Mulai<input id="cfg-start" type="time" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label><label class="text-xs text-slate-300">Jam Selesai<input id="cfg-end" type="time" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label><label class="text-xs text-slate-300">PIN Pengawas<input id="cfg-superpin" type="password" value="1234" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5"></label></div>
+          <div class="flex gap-2"><button type="submit" class="flex-1 bg-emerald-500 text-slate-950 font-extrabold rounded-xl p-3">Simpan Jadwal</button><button type="button" onclick="syncGrades()" class="bg-sky-600 rounded-xl p-3 font-bold">Sinkron Nilai</button></div>
+          <div class="mt-4 border border-emerald-500/40 bg-emerald-500/5 rounded-2xl p-3 space-y-2">
+            <div class="flex items-center gap-2"><span class="text-emerald-300 text-lg">▦</span><p class="text-sm font-extrabold text-emerald-300">Rekap Nilai Excel Siap Cetak</p></div>
+            <p class="text-[11px] text-slate-300">Pilih satu kelas/rombel dan satu mata pelajaran. Sistem hanya mengunduh rekap yang dipilih agar file lebih ringan. Nilai terakhir setiap peserta yang digunakan.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label class="text-xs text-slate-300">Pilih Jenjang Kelas<select id="export-class" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5 text-white"><option value="">Memuat kelas…</option></select></label>
+              <label class="text-xs text-slate-300">Pilih Mata Pelajaran<select id="export-subject" class="mt-1 w-full bg-navy-950 border border-slate-700 rounded-xl p-2.5 text-white"><option value="">Pilih kelas dahulu</option></select></label>
+            </div>
+            <button id="export-excel-btn" type="button" onclick="exportAllGradesExcel()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold rounded-xl p-3">Unduh Excel Kelas & Mapel Terpilih (.xlsx)</button>
+            <p id="export-excel-status" class="text-[11px] text-slate-300" aria-live="polite">Data pilihan akan dimuat setelah guru berhasil masuk. Klik Sinkron Nilai untuk memperbarui data.</p>
+          </div>
+          <div class="mt-4 border-t border-slate-700 pt-4 space-y-2">
+            <p class="text-xs font-bold text-amber-300">Reset Jadwal Ujian per Kelas</p>
             <div class="flex gap-2">
               <select id="reset-grade" class="flex-1 bg-navy-950 border border-slate-700 rounded-xl p-2.5 text-sm text-white">
                 <option value="Kelas 7">Kelas VII</option><option value="Kelas 8">Kelas VIII</option><option value="Kelas 9">Kelas IX</option>
               </select>
-              <button type="button" onclick="resetClassTokens()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl px-3 py-2.5 text-sm">Reset Token Kelas</button>
+              <button type="button" onclick="resetClassTokens()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl px-3 py-2.5 text-sm">Reset Jadwal Kelas</button>
             </div>
-            <p class="text-[11px] text-slate-400">Menonaktifkan token/jadwal kelas yang dipilih saja. Jadwal, respons Google Form, dan nilai tidak dihapus.</p>
+            <p class="text-[11px] text-slate-400">Menonaktifkan jadwal kelas yang dipilih saja. Jadwal, respons Google Form, dan nilai tidak dihapus.</p>
           </div>
           <div class="mt-4 border-t border-slate-700 pt-4 space-y-2">
             <p class="text-xs font-bold text-red-300">Reset Nilai per Ujian</p>
@@ -397,10 +370,67 @@
     <script>
 
       // GANTI URL ini dengan URL Web App Apps Script yang berakhiran /exec.
-      const API_URL = 'https://script.google.com/macros/s/AKfycbwymeGEULyGXgTkWZg2ogID2oEl0yLUpT26dRciYpS3K4Yr8VfsIjv_ML5KUNifdcR0/exec';
-      let examsByToken = {}, currentExam = null, studentName = '', loggedStudent = null, allowedStudentTokens = new Set(), violations = 0, timerSeconds = 0, timerHandle = null, teacherSession = '', gradeFilter = 'ALL';
+      const API_URL = 'https://script.google.com/macros/s/AKfycbwLHMoJMIaK0yUkufy2NQy4k-fr-cAcGAWcfp_8pl4Th6MbjRke964tDXlDk9ZYzXxH/exec';
+      let examsByToken = {}, currentExam = null, studentName = '', loggedStudent = null, studentSession = '', allowedStudentTokens = new Set(), violations = 0, timerSeconds = 0, timerHandle = null, teacherSession = '', gradeFilter = 'ALL';
       let isLocked = false, examStarted = false, lastViolationAt = 0;
+      let warningAudioContext = null, warningSirenOscillator = null, warningSirenGain = null, warningSirenStopTimer = null;
       const $ = id => document.getElementById(id);
+
+      // Audio peringatan disiapkan setelah klik MULAI UJIAN agar sesuai aturan autoplay browser.
+      function prepareWarningAudio() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!warningAudioContext) warningAudioContext = new AudioCtx();
+          if (warningAudioContext.state === 'suspended') warningAudioContext.resume().catch(() => {});
+        } catch (e) { console.warn('Audio peringatan tidak tersedia:', e); }
+      }
+
+      function stopWarningSiren() {
+        if (warningSirenStopTimer) { clearTimeout(warningSirenStopTimer); warningSirenStopTimer = null; }
+        try {
+          if (warningSirenOscillator) {
+            warningSirenOscillator.stop();
+            warningSirenOscillator.disconnect();
+          }
+          if (warningSirenGain) warningSirenGain.disconnect();
+        } catch (e) {}
+        warningSirenOscillator = null;
+        warningSirenGain = null;
+      }
+
+      function playWarningSiren() {
+        try {
+          prepareWarningAudio();
+          const ctx = warningAudioContext;
+          if (!ctx || ctx.state !== 'running') return;
+          stopWarningSiren();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const start = ctx.currentTime;
+          osc.type = 'sine';
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.14, start + 0.06);
+          [720,1080,720,1080,720,1080,720,1080,720,1080,720,1080,720].forEach((hz, i) => {
+            osc.frequency.setValueAtTime(hz, start + i * 0.19);
+          });
+          gain.gain.setValueAtTime(0.14, start + 2.25);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 2.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          warningSirenOscillator = osc;
+          warningSirenGain = gain;
+          osc.onended = () => {
+            try { osc.disconnect(); gain.disconnect(); } catch (e) {}
+            if (warningSirenOscillator === osc) {
+              warningSirenOscillator = null;
+              warningSirenGain = null;
+            }
+          };
+          osc.start(start);
+          osc.stop(start + 2.5);
+        } catch (e) { console.warn('Sirine gagal diputar:', e); }
+      }
 
       function showNotice(title, message) {
         $('notice-title').textContent = title;
@@ -442,14 +472,17 @@
       }
       let tokenRefreshBusy = false;
       async function loadTokens() {
-        if (tokenRefreshBusy) return;
+        // Daftar jadwal peserta hanya diambil setelah login dan diverifikasi oleh server.
+        if (!loggedStudent || !studentSession || tokenRefreshBusy) return;
         tokenRefreshBusy = true;
         try {
-          const res = await jsonp('getTokens');
-          if (!Array.isArray(res) && res.status !== 'success') throw new Error(res.message || 'Gagal mengambil token');
-          if (Array.isArray(res)) { examsByToken = {}; res.forEach(exam => { const key = String(exam.token || exam.Token || '').toUpperCase(); if (key) examsByToken[key] = exam; }); } else { examsByToken = res.exams || {}; }
+          const res = await jsonp('getStudentExams', {studentSession, nis: loggedStudent.nis});
+          if (!res || !res.ok) throw new Error(res.message || 'Gagal memuat jadwal ujian siswa.');
+          examsByToken = {};
+          (res.exams || []).forEach(exam => { const key=String(exam.token||'').toUpperCase(); if(key) examsByToken[key]=exam; });
+          allowedStudentTokens = new Set(Object.keys(examsByToken));
           renderTokenChips();
-          setDbStatus(true, 'Terhubung · diperbarui ' + new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit', second:'2-digit'}));
+          setDbStatus(true, 'Terhubung · jadwal diperbarui ' + new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit', second:'2-digit'}));
         } catch (e) {
           setDbStatus(false, 'Tidak terhubung: ' + e.message);
           $('token-error').textContent = e.message;
@@ -476,21 +509,38 @@
         const box = $('quick-token-chips');
         box.innerHTML = '';
         const entries = Object.values(examsByToken).filter(e => loggedStudent && allowedStudentTokens.has(String(e.token||'').toUpperCase()) && (gradeFilter === 'ALL' || classGrade(e) === gradeFilter));
-        $('saved-token-count').textContent = entries.length + ' token';
+        $('saved-token-count').textContent = entries.length + ' ujian';
         entries.forEach(e => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-950/50 text-emerald-300 text-[11px] font-mono font-bold';
-          b.textContent = e.token + ' · ' + (e.subject || e.title || '') + (e.date ? ' · ' + e.date + (e.start ? ' ' + e.start : '') : '');
-          b.onclick = () => { $('token-input').value = e.token; };
-          box.appendChild(b);
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-3 flex flex-col gap-2';
+          const title = document.createElement('div');
+          title.className = 'font-extrabold text-white text-sm';
+          title.textContent = e.subject || e.title || 'Ujian';
+          const detail = document.createElement('div');
+          detail.className = 'text-[11px] text-slate-300';
+          const dateTime = [e.date || '', e.start ? ('Pukul ' + e.start) : '', e.end ? ('s.d. ' + e.end) : ''].filter(Boolean).join(' · ');
+          detail.textContent = (e.title && e.title !== e.subject ? e.title + ' · ' : '') + (dateTime || 'Jadwal mengikuti pengaturan guru');
+          const status = String(e.status || '').toUpperCase();
+          const action = document.createElement('button');
+          action.type = 'button';
+          action.className = 'w-full rounded-lg px-3 py-2 text-xs font-extrabold ' + (status === 'BELUM_DIMULAI' || status === 'SELESAI' ? 'bg-slate-700 text-slate-300' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950');
+          action.textContent = status === 'BELUM_DIMULAI' ? 'BELUM DIMULAI' : status === 'SELESAI' ? 'UJIAN BERAKHIR' : 'MULAI UJIAN';
+          action.disabled = status === 'BELUM_DIMULAI' || status === 'SELESAI';
+          action.onclick = () => startExamByToken(e.token);
+          card.append(title, detail, action);
+          box.appendChild(card);
         });
         if (!entries.length) {
-          const p = document.createElement('span');
-          p.className = 'text-[11px] text-slate-500';
-          p.textContent = loggedStudent ? 'Belum ada token ujian untuk siswa/kelas ini pada filter.' : 'Login siswa terlebih dahulu untuk melihat token ujian.';
+          const p = document.createElement('p');
+          p.className = 'text-[11px] text-slate-400 col-span-full text-center py-4';
+          p.textContent = loggedStudent ? 'Belum ada mata pelajaran yang dijadwalkan untuk kelas Anda.' : 'Login siswa terlebih dahulu untuk melihat mata pelajaran.';
           box.appendChild(p);
         }
+      }
+      function startExamByToken(internalCode) {
+        // Kode jadwal hanya dipakai di memori browser untuk memilih jadwal; tidak pernah diminta dari siswa.
+        $('token-input').value = String(internalCode || '').trim().toUpperCase();
+        startExam();
       }
       async function loginStudent() {
         const nis=$('login-nis').value.trim();
@@ -502,7 +552,11 @@
           const res=await jsonp('authStudent',{nis,pin});
           if(!res||!res.ok) throw new Error(res.message||'Login gagal.');
           loggedStudent=res.student;
+          studentSession=String(res.studentSession||'');
+          if(!studentSession) throw new Error('Server tidak memberikan sesi peserta. Perbarui deployment Code.gs lalu coba lagi.');
           allowedStudentTokens=new Set((res.exams||[]).map(e=>String(e.token||'').toUpperCase()));
+          examsByToken = {};
+          (res.exams||[]).forEach(exam => { const key=String(exam.token||'').toUpperCase(); if(key) examsByToken[key]=exam; });
           studentName=loggedStudent.name;
           $('student-name').textContent=loggedStudent.name+' · NIS '+loggedStudent.nis;
           $('student-class-display').textContent='Kelas: '+loggedStudent.kelas;
@@ -516,7 +570,7 @@
         }
       }
       function logoutStudent() {
-        loggedStudent=null;allowedStudentTokens=new Set();studentName='';currentExam=null;
+        loggedStudent=null;studentSession='';allowedStudentTokens=new Set();studentName='';currentExam=null;
         $('login-nis').value='';$('login-pin').value='';$('token-input').value='';
         $('exam-selection-card').classList.add('hidden');$('student-login-card').classList.remove('hidden');
         renderTokenChips();
@@ -541,7 +595,7 @@
         $('token-error').classList.add('hidden');
         currentExam = examsByToken[token];
         if (!currentExam || !allowedStudentTokens.has(token)) {
-          $('token-error').textContent = 'Token tidak tersedia untuk siswa/kelas Anda. Gunakan token yang ditampilkan pada daftar.';
+          $('token-error').textContent = 'Jadwal ujian tidak tersedia untuk akun atau kelas Anda. Muat ulang halaman dan coba lagi.';
           $('token-error').classList.remove('hidden');
           return;
         }
@@ -553,7 +607,7 @@
           return;
         }
         if (scheduleState === 'SELESAI') {
-          $('token-error').textContent = 'Jadwal ujian ini sudah berakhir. Token tidak dapat digunakan lagi.';
+          $('token-error').textContent = 'Jadwal ujian ini sudah berakhir.';
           $('token-error').classList.remove('hidden');
           return;
         }
@@ -564,8 +618,9 @@
           return;
         }
 
+        prepareWarningAudio();
         $('exam-title-display').textContent = currentExam.title || currentExam.subject || 'Ujian';
-        $('active-token-badge').textContent = token;
+        $('active-token-badge').textContent = currentExam.subject || 'UJIAN';
         $('active-student-display').textContent = studentName;
         $('lobby-view').classList.add('hidden');
         $('exam-view').classList.remove('hidden');
@@ -592,7 +647,7 @@
         }, 1000);
 
         // Catat mulai ujian. Interaksi dalam iframe tidak memicu pelanggaran.
-        jsonp('logActivity', { studentName, token, violations: 0, detail: 'Mulai mengerjakan ujian' }).catch(() => {});
+        jsonp('logActivity', { studentSession, nis: loggedStudent?.nis || '', studentName, token, violations: 0, detail: 'Mulai mengerjakan ujian' }).catch(() => {});
         document.addEventListener('visibilitychange', onVisibilityChange);
         // Sengaja tidak memakai window.blur atau fullscreenchange:
         // fokus ke iframe Google Form / kegagalan fullscreen bukan bukti pelanggaran.
@@ -611,6 +666,7 @@
         const now = Date.now();
         if (!examStarted || isLocked || now - lastViolationAt < 1800) return;
         lastViolationAt = now;
+        playWarningSiren();
         violations = Math.min(3, violations + 1);
         $('violation-count').textContent = violations;
         $('violation-reason').textContent = reason;
@@ -619,7 +675,7 @@
         $('violation-card').classList.remove('animate-shake');
         void $('violation-card').offsetWidth;
         $('violation-card').classList.add('animate-shake');
-        jsonp('logActivity', { studentName, token: currentExam.token, violations, detail: reason }).catch(() => {});
+        jsonp('logActivity', { studentSession, nis: loggedStudent?.nis || '', studentName, token: currentExam.token, violations, detail: reason }).catch(() => {});
         if (violations >= 3) {
           isLocked = true;
           $('resume-exam-btn').classList.add('hidden');
@@ -668,6 +724,7 @@
         $('google-form-iframe').src = '';
       }
       function cleanupExam() {
+        stopWarningSiren();
         examStarted = false;
         isLocked = false;
         clearInterval(timerHandle);
@@ -703,6 +760,7 @@
           $('teacher-pin').value = '';
           await loadResetExamOptions();
           await loadResetArchives();
+          await loadExcelRecapOptions();
         } catch (e) {
           $('teacher-auth-error').textContent = e.message;
           $('teacher-auth-error').classList.remove('hidden');
@@ -728,10 +786,10 @@
         $('teacher-save-status').textContent = 'Menyimpan ke Spreadsheet…';
         try {
           const res = await jsonp('saveToken', payload);
-          if (res.status !== 'success') throw new Error(res.message || 'Gagal menyimpan token.');
+          if (res.status !== 'success') throw new Error(res.message || 'Gagal menyimpan jadwal ujian.');
           $('teacher-save-status').textContent = res.message + (res.viewUrl ? ' | Link siswa: ' + res.viewUrl : '');
           await loadTokens();
-          $('token-input').value = payload.token;
+          $('token-input').value = ''; // kode internal tidak ditampilkan kepada siswa
         } catch (e) {
           $('teacher-save-status').textContent = 'Gagal: ' + e.message;
         }
@@ -793,7 +851,7 @@
       async function resetExamScores() {
         if(!teacherSession) { $('teacher-save-status').textContent='Login guru kembali untuk reset nilai.'; return; }
         const token=$('reset-exam-select').value;
-        if(!token) { $('teacher-save-status').textContent='Pilih ujian yang akan direset.'; return; }
+        if(!token) { $('teacher-save-status').textContent='Pilih jadwal ujian yang akan direset.'; return; }
         const label=$('reset-exam-select').selectedOptions[0]?.textContent||token;
         if(!confirm('YAKIN RESET NILAI?\n\n'+label+'\n\nBaris pada tab Nilai dan RekapNilai untuk ujian ini akan dihapus. Respons asli Google Form tetap ada dan nilai dapat muncul kembali jika sinkronisasi dilakukan. Ujian lain tidak terpengaruh.')) return;
         $('teacher-save-status').textContent='Menghapus nilai ujian terpilih…';
@@ -807,13 +865,13 @@
       }
 
       async function resetClassTokens() {
-        if (!teacherSession) { $('teacher-save-status').textContent = 'Login guru kembali untuk reset token.'; return; }
+        if (!teacherSession) { $('teacher-save-status').textContent = 'Login guru kembali untuk mengelola jadwal.'; return; }
         const grade = $('reset-grade').value;
         if (!confirm('Nonaktifkan semua token/jadwal untuk ' + grade + '? Data respons dan nilai TIDAK akan dihapus.')) return;
-        $('teacher-save-status').textContent = 'Mereset token kelas…';
+        $('teacher-save-status').textContent = 'Menonaktifkan jadwal kelas…';
         try {
           const res = await jsonp('resetClassTokens', {teacherSession, gradeLevel: grade});
-          if (res.status !== 'success') throw new Error(res.message || 'Reset token gagal.');
+          if (res.status !== 'success') throw new Error(res.message || 'Reset jadwal gagal.');
           $('teacher-save-status').textContent = res.message || 'Reset token selesai.';
           await loadTokens();
         } catch (e) {
@@ -827,11 +885,210 @@
           const r = await jsonp('syncFormGrades', { teacherSession });
           if (r.status !== 'success') throw new Error(r.message || 'Sinkronisasi gagal.');
           $('teacher-save-status').textContent = r.message || 'Sinkron selesai';
+          excelRecapCache = []; await loadExcelRecapOptions();
         } catch (e) {
           $('teacher-save-status').textContent = 'Gagal sinkron: ' + e.message;
         }
       }
+      function excelDateValue(value) {
+        if (!value) return '';
+        const d = new Date(value);
+        if (Number.isNaN(d.getTime())) return String(value);
+        return d.toLocaleDateString('id-ID', {day:'2-digit',month:'2-digit',year:'numeric'});
+      }
+      function excelSafeSheetName(value, used) {
+        let name = String(value || 'Rekap').replace(/[\\/*?:\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!name) name = 'Rekap';
+        name = name.slice(0, 31);
+        let candidate = name, n = 2;
+        while (used.has(candidate.toLowerCase())) {
+          const suffix = ' (' + n++ + ')';
+          candidate = name.slice(0, 31 - suffix.length) + suffix;
+        }
+        used.add(candidate.toLowerCase());
+        return candidate;
+      }
+      function numericExamScore(value) {
+        if (typeof value === 'number' && Number.isFinite(value)) return value;
+        const raw = String(value == null ? '' : value).trim().replace(',', '.');
+        if (!raw) return null;
+        const n = Number(raw);
+        return Number.isFinite(n) ? n : null;
+      }
+      let excelRecapCache = [];
+      function setExcelSelectOptions(select, values, placeholder) {
+        const previous = select.value;
+        select.innerHTML = '';
+        const first = document.createElement('option'); first.value = ''; first.textContent = placeholder; select.appendChild(first);
+        values.forEach(value => { const option=document.createElement('option'); option.value=value; option.textContent=value; select.appendChild(option); });
+        if (values.includes(previous)) select.value = previous;
+      }
+      function gradeLevelFromClass(value) {
+        const raw = String(value||'').trim().toUpperCase();
+        const match = raw.match(/(?:KELAS\s*)?(VIII|VII|IX|7|8|9)/);
+        if (!match) return '';
+        return ({VII:'7',VIII:'8',IX:'9'})[match[1]] || match[1];
+      }
+      function refreshExcelSubjectOptions() {
+        const kelas = $('export-class').value;
+        const subjects = [...new Set(excelRecapCache.filter(r => gradeLevelFromClass(r.kelas)===kelas).map(r => String(r.subject||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+        setExcelSelectOptions($('export-subject'), subjects, subjects.length ? 'Pilih mata pelajaran' : 'Tidak ada mata pelajaran');
+      }
+      async function loadExcelRecapOptions() {
+        const status = $('export-excel-status');
+        try {
+          status.textContent = 'Memuat pilihan kelas dan mata pelajaran…';
+          const result = await jsonp('getExcelRecapData', {teacherSession});
+          if (!result || result.status !== 'success' || !Array.isArray(result.rows)) throw new Error((result && result.message) || 'Data rekap tidak berhasil diambil.');
+          excelRecapCache = result.rows;
+          const grades = [...new Set(excelRecapCache.map(r=>gradeLevelFromClass(r.kelas)).filter(Boolean))].sort();
+          const classes = grades.map(g=>'Kelas '+g);
+          setExcelSelectOptions($('export-class'), grades, classes.length ? 'Pilih jenjang kelas' : 'Belum ada data kelas');
+          // Label opsi dibuat konsisten sebagai Kelas 7, Kelas 8, atau Kelas 9.
+          Array.from($('export-class').options).forEach(o=>{ if(o.value) o.textContent='Kelas '+o.value; });
+          refreshExcelSubjectOptions();
+          status.textContent = classes.length ? 'Pilihan tersedia. Pilih kelas dan mata pelajaran yang akan diunduh.' : 'Belum ada nilai. Klik Sinkron Nilai terlebih dahulu.';
+        } catch(e) { status.textContent = 'Gagal memuat pilihan: '+(e.message||e); }
+      }
+      async function exportAllGradesExcel() {
+        const status = $('export-excel-status');
+        const button = $('export-excel-btn');
+        if (!teacherSession) { status.textContent = 'Sesi guru tidak aktif. Silakan login kembali.'; return; }
+        if (!window.ExcelJS) { status.textContent = 'Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.'; return; }
+        button.disabled = true;
+        button.classList.add('opacity-60');
+        status.textContent = 'Mengambil data nilai dari server…';
+        try {
+          if (!excelRecapCache.length) {
+            const result = await jsonp('getExcelRecapData', {teacherSession});
+            if (!result || result.status !== 'success' || !Array.isArray(result.rows)) throw new Error((result && result.message) || 'Data rekap tidak berhasil diambil.');
+            excelRecapCache = result.rows;
+          }
+          if (!excelRecapCache.length) throw new Error('Belum ada data nilai. Klik Sinkron Nilai terlebih dahulu.');
+          const selectedGrade = $('export-class').value;
+          const selectedClass = 'Kelas '+selectedGrade;
+          const selectedSubject = $('export-subject').value;
+          if (!selectedGrade || !selectedSubject) throw new Error('Pilih kelas dan mata pelajaran terlebih dahulu.');
+          const filteredRows = excelRecapCache.filter(r => gradeLevelFromClass(r.kelas)===selectedGrade && String(r.subject||'').trim()===selectedSubject);
+          if (!filteredRows.length) throw new Error('Tidak ditemukan nilai untuk pilihan kelas dan mata pelajaran tersebut.');
+
+          const grouped = new Map();
+          filteredRows.forEach(r => {
+            const kelas = String(r.kelas || 'Kelas tidak diketahui').trim();
+            const subject = String(r.subject || 'Mapel tidak diketahui').trim();
+            const key = kelas + '\u0000' + subject;
+            if (!grouped.has(key)) grouped.set(key, {kelas, subject, rows:[]});
+            grouped.get(key).rows.push(r);
+          });
+          const groups = Array.from(grouped.values()).sort((a,b) =>
+            a.kelas.localeCompare(b.kelas,'id',{numeric:true}) || a.subject.localeCompare(b.subject,'id'));
+          const wb = new ExcelJS.Workbook();
+          wb.creator = 'Portal CBT.ASAS - SMP Negeri 2 Purwosari';
+          wb.subject = 'Rekap hasil ujian per kelas dan mata pelajaran';
+          wb.title = 'Rekap Nilai CBT.ASAS';
+          wb.created = new Date();
+          wb.modified = new Date();
+          const navy = '17365D', green = 'E2F0D9', grey = 'F2F2F2';
+          const border = {top:{style:'thin',color:{argb:'FF9EADBA'}},left:{style:'thin',color:{argb:'FF9EADBA'}},bottom:{style:'thin',color:{argb:'FF9EADBA'}},right:{style:'thin',color:{argb:'FF9EADBA'}}};
+          const usedNames = new Set();
+          const summary = wb.addWorksheet('RINGKASAN', {views:[{state:'frozen',ySplit:5}]});
+          summary.columns = [
+            {header:'No.',key:'no',width:7},{header:'Kelas',key:'kelas',width:13},
+            {header:'Mata Pelajaran',key:'subject',width:28},{header:'Jumlah Peserta',key:'count',width:17},
+            {header:'Rata-rata',key:'avg',width:14},{header:'Nilai Tertinggi',key:'max',width:16},
+            {header:'Nilai Terendah',key:'min',width:16},{header:'Sheet Detail',key:'sheet',width:28}
+          ];
+          summary.mergeCells('A1:H1'); summary.getCell('A1').value = 'SMP NEGERI 2 PURWOSARI';
+          summary.mergeCells('A2:H2'); summary.getCell('A2').value = 'RINGKASAN REKAPITULASI HASIL UJIAN';
+          summary.mergeCells('A3:H3'); summary.getCell('A3').value = 'TAHUN AJARAN 2026/2027';
+          summary.mergeCells('A4:H4'); summary.getCell('A4').value = 'Dibuat: ' + new Date().toLocaleString('id-ID');
+          [1,2,3].forEach(row => { summary.getRow(row).alignment = {horizontal:'center',vertical:'middle'}; summary.getRow(row).font = {bold:true,color:{argb:'FF'+(row===1?'FFFFFF':navy)},size:row===1?14:row===2?12:10}; if(row===1) summary.getRow(row).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+navy}}; });
+          summary.getRow(5).values = ['No.','Kelas','Mata Pelajaran','Jumlah Peserta','Rata-rata','Nilai Tertinggi','Nilai Terendah','Sheet Detail'];
+          summary.getRow(5).font = {bold:true,color:{argb:'FFFFFFFF'}}; summary.getRow(5).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+navy}};
+          summary.getRow(5).alignment={horizontal:'center',vertical:'middle',wrapText:true};
+          let summaryRow = 6;
+
+          groups.forEach((group, index) => {
+            const sheetName = excelSafeSheetName(group.kelas + ' - ' + group.subject, usedNames);
+            const ws = wb.addWorksheet(sheetName, {views:[{state:'frozen',ySplit:6}]});
+            const numeric = group.rows.map(r => numericExamScore(r.score)).filter(v => v !== null);
+            const average = numeric.length ? numeric.reduce((a,b)=>a+b,0)/numeric.length : null;
+            const max = numeric.length ? Math.max(...numeric) : null;
+            const min = numeric.length ? Math.min(...numeric) : null;
+            ws.columns = [
+              {key:'no',width:7},{key:'date',width:15},{key:'name',width:34},
+              {key:'nis',width:16},{key:'score',width:13},{key:'exam',width:30}
+            ];
+            ws.mergeCells('A1:F1'); ws.getCell('A1').value = 'SMP NEGERI 2 PURWOSARI';
+            ws.mergeCells('A2:F2'); ws.getCell('A2').value = 'REKAPITULASI HASIL UJIAN';
+            ws.mergeCells('A3:F3'); ws.getCell('A3').value = 'TAHUN AJARAN 2026/2027';
+            ws.mergeCells('A4:F4'); ws.getCell('A4').value = 'KELAS: ' + group.kelas + '    |    MATA PELAJARAN: ' + group.subject;
+            [1,2,3,4].forEach(row => {
+              ws.getRow(row).alignment={horizontal:'center',vertical:'middle'};
+              ws.getRow(row).font={bold:true,color:{argb:'FF'+(row===1?'FFFFFF':navy)},size:row===1?14:row===2?12:10};
+              if(row===1) ws.getRow(row).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+navy}};
+            });
+            ws.getRow(5).values = ['Jumlah Peserta: '+group.rows.length,'','','Rata-rata: '+(average===null?'-':average.toFixed(2)),'',''];
+            ws.mergeCells('A5:C5'); ws.mergeCells('D5:F5');
+            ws.getRow(5).font={bold:true}; ws.getRow(5).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+green}};
+            ws.getRow(6).values=['No.','Tanggal Nilai Terakhir','Nama Peserta','NIS','Nilai','Judul Ujian'];
+            ws.getRow(6).font={bold:true,color:{argb:'FFFFFFFF'}}; ws.getRow(6).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+navy}};
+            ws.getRow(6).alignment={horizontal:'center',vertical:'middle',wrapText:true};
+            group.rows.sort((a,b)=>String(a.name).localeCompare(String(b.name),'id'));
+            group.rows.forEach((r,i)=>{
+              const score = numericExamScore(r.score);
+              const row = ws.addRow([i+1,excelDateValue(r.timestamp),r.name,r.nis,score===null?String(r.score||''):score,r.examTitle]);
+              row.eachCell(cell=>{cell.border=border;cell.alignment={vertical:'middle',wrapText:true};});
+              row.getCell(1).alignment={horizontal:'center',vertical:'middle'};
+              row.getCell(5).alignment={horizontal:'center',vertical:'middle'};
+              if(i%2===1) row.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+grey}};
+            });
+            const last = ws.rowCount;
+            ws.autoFilter = {from:'A6',to:'F'+Math.max(6,last)};
+            ws.addRow([]);
+            const stat = ws.addRow(['Nilai Tertinggi',max===null?'-':max,'','Nilai Terendah',min===null?'-':min,'']);
+            stat.font={bold:true};
+            const signStart = ws.rowCount + 2;
+            ws.mergeCells('A'+signStart+':C'+signStart); ws.mergeCells('D'+signStart+':F'+signStart);
+            ws.getCell('A'+signStart).value='Mengetahui,\nKepala Sekolah';
+            ws.getCell('D'+signStart).value='Guru Mata Pelajaran';
+            ws.getCell('A'+signStart).alignment={horizontal:'center',vertical:'top',wrapText:true};
+            ws.getCell('D'+signStart).alignment={horizontal:'center',vertical:'top',wrapText:true};
+            ws.getRow(signStart).height=35;
+            ws.getRow(signStart+4).getCell(1).value='(........................................)';
+            ws.getRow(signStart+4).getCell(4).value='(........................................)';
+            ws.getRow(signStart+4).getCell(1).alignment={horizontal:'center'};
+            ws.getRow(signStart+4).getCell(4).alignment={horizontal:'center'};
+            ws.pageSetup = {paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.25,right:0.25,top:0.5,bottom:0.5,header:0.2,footer:0.2}};
+            ws.headerFooter = {oddFooter:'&CHalaman &P dari &N'};
+            ws.getColumn(5).numFmt='0.##';
+            summary.addRow([index+1,group.kelas,group.subject,group.rows.length,average===null?'':Number(average.toFixed(2)),max===null?'':max,min===null?'':min,sheetName]);
+            const sr = summary.getRow(summaryRow++);
+            sr.eachCell(cell=>{cell.border=border;cell.alignment={vertical:'middle',wrapText:true};});
+            if(index%2===1) sr.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+grey}};
+            sr.getCell(5).numFmt='0.00';
+          });
+          summary.autoFilter={from:'A5',to:'H'+Math.max(5,summary.rowCount)};
+          summary.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.25,right:0.25,top:0.5,bottom:0.5,header:0.2,footer:0.2}};
+          const buffer = await wb.xlsx.writeBuffer();
+          const blob = new Blob([buffer], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href=url; a.download='Rekap_Nilai_'+selectedSubject.replace(/[^a-z0-9_-]+/gi,'_')+'_'+selectedClass.replace(/[^a-z0-9_-]+/gi,'_')+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(()=>URL.revokeObjectURL(url),1500);
+          status.textContent='Berhasil mengunduh rekap '+selectedSubject+' - '+selectedClass+' (seluruh rombel). Jumlah peserta: '+filteredRows.length+'.';
+        } catch (e) {
+          console.error(e);
+          status.textContent='Gagal membuat Excel: '+(e.message||e);
+        } finally {
+          button.disabled=false;
+          button.classList.remove('opacity-60');
+        }
+      }
+
       window.addEventListener('load', () => {
+        $('export-class').addEventListener('change', refreshExcelSubjectOptions);
         if (window.lucide) lucide.createIcons();
         loadTokens();
         // Refresh jadwal/token otomatis setiap 30 detik; refresh saat tab kembali aktif.
